@@ -1246,7 +1246,7 @@ int imap_cmd_step(struct ImapAccountData *adata)
   if (adata->status == IMAP_FATAL)
   {
     cmd_handle_fatal(adata);
-    return IMAP_RES_BAD;
+    return IMAP_RES_FATAL;
   }
 
   /* read into buffer, expanding buffer as necessary until we have a full
@@ -1283,7 +1283,7 @@ int imap_cmd_step(struct ImapAccountData *adata)
       mutt_debug(LL_DEBUG1, "Connection state: fd=%d, state=%d, status=%d\n",
                  adata->conn ? adata->conn->fd : -1, adata->state, adata->status);
       cmd_handle_fatal(adata);
-      return IMAP_RES_BAD;
+      return IMAP_RES_FATAL;
     }
 
     len += c;
@@ -1308,7 +1308,7 @@ int imap_cmd_step(struct ImapAccountData *adata)
        mutt_str_startswith(imap_next_word(adata->buf), "OK [")) &&
       cmd_handle_untagged(adata))
   {
-    return IMAP_RES_BAD;
+    return IMAP_RES_FATAL;
   }
 
   /* server demands a continuation response from us */
@@ -1487,21 +1487,21 @@ int imap_exec(struct ImapAccountData *adata, const char *cmdstr, ImapCmdFlags fl
   } while (rc == IMAP_RES_CONTINUE);
   mutt_sig_allow_interrupt(false);
 
-  if (rc == IMAP_RES_NO)
-    return IMAP_EXEC_ERROR;
-  if (rc != IMAP_RES_OK)
+  if (rc == IMAP_RES_OK)
   {
-    if (adata->status != IMAP_FATAL)
-      return IMAP_EXEC_ERROR;
-
-    mutt_debug(LL_DEBUG1, "command failed: %s\n", adata->buf);
-    return IMAP_EXEC_FATAL;
+    /* Track successful command completion for connection health monitoring */
+    adata->last_success = mutt_date_now();
+    return IMAP_EXEC_SUCCESS;
   }
 
-  /* Track successful command completion for connection health monitoring */
-  adata->last_success = mutt_date_now();
+  if ((rc != IMAP_RES_FATAL) && (adata->status != IMAP_FATAL) &&
+      (adata->state != IMAP_DISCONNECTED))
+  {
+    return IMAP_EXEC_ERROR;
+  }
 
-  return IMAP_EXEC_SUCCESS;
+  mutt_debug(LL_DEBUG1, "command failed: %s\n", adata->buf);
+  return IMAP_EXEC_FATAL;
 }
 
 /**

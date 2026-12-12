@@ -151,7 +151,7 @@ enum ImapAuthRes imap_auth_sasl(struct ImapAccountData *adata, const char *metho
       irc = imap_cmd_step(adata);
     } while (irc == IMAP_RES_CONTINUE);
 
-    if ((irc == IMAP_RES_BAD) || (irc == IMAP_RES_NO))
+    if (irc < 0)
       goto bail;
 
     if (irc == IMAP_RES_RESPOND)

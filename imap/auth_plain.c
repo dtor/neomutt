@@ -97,6 +97,10 @@ enum ImapAuthRes imap_auth_plain(struct ImapAccountData *adata, const char *meth
     mutt_error(_("Login failed"));
     rc = IMAP_AUTH_FAILURE;
   }
+  else if (rc_step != IMAP_RES_OK)
+  {
+    rc = IMAP_AUTH_FAILURE;
+  }
 
   mutt_clear_error();
   buf_pool_release(&buf);

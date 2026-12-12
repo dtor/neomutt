@@ -1663,7 +1663,7 @@ int imap_append_message(struct Mailbox *m, struct Message *msg)
 
 cmd_step_fail:
   mutt_debug(LL_DEBUG1, "command failed: %s\n", adata->buf);
-  if (rc != IMAP_RES_BAD)
+  if (rc == IMAP_RES_NO)
   {
     char *pc = imap_next_word(adata->buf); /* skip sequence number or token */
     pc = imap_next_word(pc);               /* skip response code */

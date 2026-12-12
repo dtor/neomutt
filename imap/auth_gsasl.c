@@ -91,7 +91,7 @@ enum ImapAuthRes imap_auth_gsasl(struct ImapAccountData *adata, const char *meth
       imap_step_rc = imap_cmd_step(adata);
     } while (imap_step_rc == IMAP_RES_CONTINUE);
 
-    if ((imap_step_rc == IMAP_RES_BAD) || (imap_step_rc == IMAP_RES_NO))
+    if (imap_step_rc < 0)
       goto bail;
 
     if (imap_step_rc != IMAP_RES_RESPOND)
