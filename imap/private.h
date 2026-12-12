@@ -49,6 +49,7 @@ struct Progress;
 #define IMAP_LOG_PASS  5   ///< Log passwords (dangerous!)
 
 /* IMAP command responses. Used in ImapCommand.state too */
+#define IMAP_RES_FATAL    (-3)  ///< Fatal connection error; recovery already attempted
 #define IMAP_RES_NO       (-2)  ///< `<tag> NO ...`
 #define IMAP_RES_BAD      (-1)  ///< `<tag> BAD ...`
 #define IMAP_RES_OK         0   ///< `<tag> OK ...`

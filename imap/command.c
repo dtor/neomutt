@@ -159,7 +159,9 @@ static int cmd_queue(struct ImapAccountData *adata, const char *cmdstr, ImapCmdF
 
     const int rc = imap_exec(adata, NULL, IMAP_CMD_POLL);
 
-    if (rc == IMAP_EXEC_ERROR)
+    if (rc == IMAP_EXEC_FATAL)
+      return IMAP_RES_FATAL;
+    if (rc != IMAP_EXEC_SUCCESS)
       return IMAP_RES_BAD;
   }
 
@@ -274,7 +276,7 @@ static int cmd_start(struct ImapAccountData *adata, const char *cmdstr, ImapCmdF
   if (adata->status == IMAP_FATAL)
   {
     cmd_handle_fatal(adata);
-    return -1;
+    return IMAP_RES_FATAL;
   }
 
   if (cmdstr && ((rc = cmd_queue(adata, cmdstr, flags)) < 0))
@@ -1457,7 +1459,8 @@ int imap_exec(struct ImapAccountData *adata, const char *cmdstr, ImapCmdFlags fl
   int rc = cmd_start(adata, cmdstr, flags);
   if (rc < 0)
   {
-    cmd_handle_fatal(adata);
+    if (rc != IMAP_RES_FATAL)
+      cmd_handle_fatal(adata);
     return IMAP_EXEC_FATAL;
   }
 
@@ -1593,10 +1596,12 @@ int imap_cmd_idle(struct ImapAccountData *adata)
   mutt_debug(LL_DEBUG2, "Entering IDLE mode for %s\n",
              adata->conn ? adata->conn->account.host : "NULL");
 
-  if (cmd_start(adata, "IDLE", IMAP_CMD_POLL) < 0)
+  rc = cmd_start(adata, "IDLE", IMAP_CMD_POLL);
+  if (rc < 0)
   {
     mutt_debug(LL_DEBUG1, "Failed to send IDLE command\n");
-    cmd_handle_fatal(adata);
+    if (rc != IMAP_RES_FATAL)
+      cmd_handle_fatal(adata);
     return -1;
   }
 
